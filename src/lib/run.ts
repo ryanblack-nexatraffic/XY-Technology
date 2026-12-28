@@ -54,7 +54,7 @@ export const ALL: Role[] = ["admin", "sales", "operations"];
 export const OFFICE: Role[] = ["admin", "sales"];
 
 export const id = z.uuid("Choose an item from the list.");
-export const optionalId = z.union([z.literal(""), z.uuid()]).optional().transform((v) => v || null);
+export const optionalId = z.union([z.literal(""), z.uuid()]).nullish().transform((v) => v || null);
 export const text = (label: string, max: number) => z.string().trim().min(1, `${label} is required.`).max(max, `${label} is too long.`);
 export const optionalText = (max: number) => z.string().trim().max(max, "This is too long.").optional().default("");
 export const amount = (label: string) => z.coerce.number(`${label} must be a number.`).min(0, `${label} cannot be negative.`).max(999_999_999_999, `${label} is too large.`);
