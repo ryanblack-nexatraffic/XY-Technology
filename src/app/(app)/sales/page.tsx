@@ -1,3 +1,4 @@
+import { Plus } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import { DataTable } from "@/components/data-table";
 import { Filters } from "@/components/filters";
@@ -20,7 +21,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Search
   if (admin && query.owner) q = q.eq("owner_id", query.owner);
   const order = sorting(query.sort, ["code", "customer_name", "service_name", "sold_at", "grand_total", "amount_pending"], "-sold_at");
   const [d, rows] = await Promise.all([read<Dashboard>(s.client.rpc("dashboard")), readPage<Sale>(q.order(order.column, { ascending: order.ascending }).order("id").range(from, to))]);
-  const f = s.format, k = d.sales, create = admin ? null : <LinkButton variant="primary" href="/sales/new">New sale</LinkButton>;
+  const f = s.format, k = d.sales, create = admin ? null : <LinkButton variant="primary" href="/sales/new"><Plus size={16} weight="bold" />New sale</LinkButton>;
   return (
     <>
       <PageHeader title={admin ? "Sales" : "My Sales"} description="Every sale, its payment and its progress.">{create}</PageHeader>
@@ -30,7 +31,7 @@ export default async function SalesPage({ searchParams }: { searchParams: Search
         <DataTable rows={rows.rows} caption="Sales" nav={{ path: "/sales", query, sort: query.sort || "-sold_at", page: pageNo, total: rows.total }}
           empty={k.count ? <Empty title="No sales match these filters">Try a different search, or clear the filters.</Empty> : <Empty title="No sales yet" action={create}>{admin ? "Sales members create sales from their account. They appear here straight away." : "Create your first sale, or convert a won lead."}</Empty>}
           columns={[
-            { key: "code", header: "Sale", sort: "code", cell: (x) => <span><TextLink href={`/sales/${x.id}`}>{x.code}</TextLink><span className="block text-xs text-muted">{f.date(x.sold_on)}</span></span> },
+            { key: "code", header: "Sale", sort: "code", cell: (x) => <span><TextLink href={`/sales/${x.id}`} className="whitespace-nowrap">{x.code}</TextLink><span className="block text-xs text-muted">{f.date(x.sold_on)}</span></span> },
             { key: "customer", header: "Customer", sort: "customer_name", cell: (x) => x.customer_name },
             { key: "service", header: "Service", sort: "service_name", cell: (x) => x.service_name },
             { key: "total", header: "Total", sort: "grand_total", align: "right", cell: (x) => f.money(x.grand_total) },

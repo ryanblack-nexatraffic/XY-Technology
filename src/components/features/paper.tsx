@@ -23,7 +23,7 @@ export function Paper({ company, settings, format, title, number, meta, customer
         <div className="sm:text-right"><h1 className="text-2xl font-semibold tracking-tight">{title}</h1><p className="font-mono text-[13px]">{number}</p>
           <dl className="mt-3 space-y-0.5 text-[13px]">{meta.map(([k, v]) => <div key={k} className="flex gap-2 sm:justify-end"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>)}</dl></div>
       </header>
-      <section className="py-6"><h2 className="text-[13px] text-muted">Prepared for</h2><p className="mt-0.5 font-medium">{customer.name}</p>{customer.phone && <p className="text-[13px]">{customer.phone}</p>}{customer.email && <p className="text-[13px]">{customer.email}</p>}</section>
+      <section className="py-6"><h2 className="text-[13px] text-muted">{title === "Invoice" ? "Billed to" : "Prepared for"}</h2><p className="mt-0.5 font-medium">{customer.name}</p>{customer.phone && <p className="text-[13px]">{customer.phone}</p>}{customer.email && <p className="text-[13px]">{customer.email}</p>}</section>
       <table className="rt print:!table print:[&_tbody]:!table-row-group print:[&_td::before]:!hidden print:[&_td]:!table-cell print:[&_thead]:!static print:[&_tr]:!table-row">
         <thead className="bg-sunken"><tr><th>Service</th><th className="num">Qty</th><th className="num">Price</th><th className="num">Discount</th><th className="num">Tax</th><th className="num">Amount</th></tr></thead>
         <tbody>{lines.map((l) => (

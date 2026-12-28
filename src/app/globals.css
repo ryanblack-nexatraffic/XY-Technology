@@ -56,12 +56,18 @@
   .control[aria-invalid="true"] { border-color: var(--bad); }
   .control:disabled, .control[readonly] { background: var(--sunken); color: var(--muted); }
   textarea.control { min-height: 84px; }
+  select.control {
+    appearance: none; padding-right: 34px; text-overflow: ellipsis; background-repeat: no-repeat; background-position: right 10px center; background-size: 15px;
+    /* Phosphor "caret-down", bold */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256' fill='%23857b8c'%3E%3Cpath d='M216.49 104.49l-80 80a12 12 0 0 1-17 0l-80-80a12 12 0 0 1 17-17L128 159l71.51-71.52a12 12 0 0 1 17 17Z'/%3E%3C/svg%3E");
+  }
 
   /* Tables become labelled cards on phones, so nothing scrolls sideways. */
   .rt { @apply w-full border-collapse text-left; }
   .rt th { @apply whitespace-nowrap px-4 py-2.5 text-xs font-medium text-muted; }
   .rt td { @apply px-4 py-3 align-middle; }
   .rt tbody tr { @apply border-t border-line transition-colors; }
+  .rt select.control { min-width: 148px; }
   .rt .num { @apply text-right tabular-nums; }
   @media (min-width: 768px) { .rt tbody tr:hover { background: color-mix(in srgb, var(--sunken) 55%, transparent); } }
   @media (max-width: 767px) {
@@ -73,7 +79,7 @@
     .rt td:first-child { @apply justify-start pb-1.5 text-left text-[15px]; }
     .rt td:first-child::before, .rt td[data-label=""]::before { content: none; }
     .rt td.empty-cell { display: none; }
-    .rt td[data-label=""] { @apply justify-start pt-2; }
+    .rt td[data-label=""] { @apply justify-end pt-2; }
   }
 
   .skeleton { @apply rounded-control bg-sunken; animation: pulse 1.6s ease-in-out infinite; }

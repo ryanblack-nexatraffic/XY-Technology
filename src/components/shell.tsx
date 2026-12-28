@@ -29,7 +29,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
   // The longest matching address wins, so /sales/new does not also highlight /sales.
   const active = all.filter((i) => path === i.href || path.startsWith(`${i.href}/`)).sort((a, b) => b.href.length - a.href.length)[0]?.href;
   return (
-    <nav aria-label="Main" className="flex-1 space-y-5 overflow-y-auto px-3 pb-6">
+    <nav aria-label="Main" className="flex-1 space-y-4 overflow-y-auto px-3 pb-6">
       {NAV[user.role].map((group, i) => (
         <div key={i}>
           {group.title && <p className="mb-1 px-3 text-xs text-muted">{group.title}</p>}
@@ -39,7 +39,7 @@ function NavList({ onNavigate }: { onNavigate?: () => void }) {
               return (
                 <li key={item.href}>
                   <Link href={item.href} onClick={onNavigate} aria-current={on ? "page" : undefined}
-                    className={cx("flex min-h-11 items-center gap-3 rounded-control px-3 text-[13.5px] transition-colors lg:min-h-9", on ? "bg-brand-soft font-medium text-brand-ink" : "text-ink/85 hover:bg-sunken hover:text-ink")}>
+                    className={cx("flex min-h-11 items-center gap-3 rounded-control px-3 text-[13.5px] transition-colors lg:min-h-8", on ? "bg-brand-soft font-medium text-brand-ink" : "text-ink/85 hover:bg-sunken hover:text-ink")}>
                     <I size={18} weight={on ? "fill" : "regular"} aria-hidden className={on ? "" : "text-muted"} />{item.label}
                   </Link>
                 </li>

@@ -25,7 +25,7 @@ export function makeFormat(s: Config) {
     /** A calendar date (2026-12-28) or an instant. */
     date: (v: string | null | undefined) => (!v ? "Not set" : v.length === 10 ? day.format(new Date(`${v}T00:00:00Z`)) : instantDay.format(new Date(v))),
     dateTime: (v: string) => instant.format(new Date(v)),
-    month: (v: string) => new Intl.DateTimeFormat("en-GB", { month: "short", timeZone: "UTC" }).format(new Date(`${v}-01T00:00:00Z`)),
+    month: (v: string) => new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" }).format(new Date(`${v}-01T00:00:00Z`)),
     monthLong: (v: string) => new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${v}-01T00:00:00Z`)),
   };
 }

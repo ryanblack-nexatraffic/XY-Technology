@@ -48,7 +48,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: S
         {rows && <DataTable rows={rows.rows} caption="Jobs" nav={{ path: "/operations", query, sort: query.sort || "-updated_at", page: pageNo, total: rows.total }}
           empty={d.jobs.total ? <Empty title="No jobs match these filters">Try a different search, or clear the filters.</Empty> : <Empty title={admin ? "No jobs yet" : "Nothing assigned to you yet"}>{admin ? "Every new sale creates a job here, ready to assign." : "Your Admin assigns work to you. You will see it here and in your notifications."}</Empty>}
           columns={[
-            { key: "code", header: "Job", sort: "code", cell: (j) => <span><TextLink href={`/operations/${j.id}`}>{j.code}</TextLink><span className="block text-xs text-muted">Sold {f.date(j.sold_at)}</span></span> },
+            { key: "code", header: "Job", sort: "code", cell: (j) => <span><TextLink href={`/operations/${j.id}`} className="whitespace-nowrap">{j.code}</TextLink><span className="block text-xs text-muted">Sold {f.date(j.sold_at)}</span></span> },
             { key: "service", header: "Service", sort: "service_name", cell: (j) => j.service_name },
             { key: "stage", header: "Status", sort: "stage_position", cell: (j) => <StageBadge name={j.stage} kind={j.stage_kind} overdue={j.overdue} /> },
             { key: "progress", header: "Progress", sort: "progress", cell: (j) => <span className="inline-flex items-center gap-2.5"><span className="w-20"><Meter value={j.progress} label={`${j.code} progress`} /></span><span className="w-9 text-right tabular-nums">{j.progress}%</span></span> },
@@ -57,7 +57,7 @@ export default async function OperationsPage({ searchParams }: { searchParams: S
           ]} />}
       </Card>
       {board && (
-        <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0" role="group" aria-label="Jobs by status">
+        <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0" role="group" aria-label="Jobs by status">
           {columns.map((c) => (
             <section key={c.id} aria-label={`${c.name}, ${c.total}`} className="flex w-[260px] shrink-0 snap-start flex-col rounded-card bg-sunken p-2">
               <h2 className="flex items-center justify-between px-2 pb-2 pt-1 text-[13px] font-medium">{c.name}<span className="tabular-nums text-muted">{c.total}</span></h2>

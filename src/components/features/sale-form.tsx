@@ -81,7 +81,7 @@ export function SaleForm({ services, prefill }: { services: ServiceOption[]; pre
       </div>
       <div className="lg:sticky lg:top-20 lg:self-start">
         <Card title="Summary">
-          <Totals gross={price * q} discount={off} taxable={t.taxable} tax={t.tax} rate={rate} total={t.total} />
+          <Totals gross={price * q} discount={off} taxable={t.taxable} tax={t.tax} rate={service || prefill.locked ? rate : null} total={t.total} />
           <div className="mt-3 flex justify-between text-[13px]"><span className="text-muted">Still to pay</span><span className="tabular-nums">{format.money(Math.max(0, pending_))}</span></div>
           <div className="mt-5 space-y-3"><FormError>{error}</FormError><Button type="submit" variant="primary" className="w-full" disabled={pending || off > price * q || pending_ < 0}>{pending ? "Creating sale..." : "Create sale"}</Button></div>
         </Card>

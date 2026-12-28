@@ -64,7 +64,7 @@ export function QuoteForm({ services, lead, quote, lines: saved, validDays }: { 
                 </Select>
                 <Input label="Quantity" type="number" inputMode="numeric" min={1} max={100000} step={1} required value={l.qty} onChange={(e) => set(l.key, { qty: e.target.value })} />
                 <Input label="Discount" type="number" inputMode="decimal" min={0} step="any" value={l.discount} onChange={(e) => set(l.key, { discount: e.target.value })} error={l.over ? "More than the price" : undefined} />
-                <Button variant="quiet" size="icon" aria-label={`Remove line ${i + 1}`} className="col-span-2 justify-self-end sm:col-span-1 sm:mt-[26px]" disabled={lines.length === 1} onClick={() => setLines((all) => all.filter((x) => x.key !== l.key))}><Trash size={16} /></Button>
+                {lines.length > 1 && <Button variant="quiet" size="icon" aria-label={`Remove line ${i + 1}`} className="col-span-2 justify-self-end sm:col-span-1 sm:mt-[26px]" onClick={() => setLines((all) => all.filter((x) => x.key !== l.key))}><Trash size={16} /></Button>}
               </fieldset>
             ))}
             <Button size="sm" disabled={lines.length >= 50} onClick={() => setLines((all) => [...all, { key: next.current++, service_id: "", qty: "1", discount: "0" }])}><Plus size={14} />Add another service</Button>

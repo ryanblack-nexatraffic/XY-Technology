@@ -1,3 +1,4 @@
+import { Plus } from "@phosphor-icons/react/dist/ssr";
 import type { Metadata } from "next";
 import { DataTable } from "@/components/data-table";
 import { Filters } from "@/components/filters";
@@ -19,7 +20,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
   if (admin && query.owner) q = q.eq("owner_id", query.owner);
   const order = sorting(query.sort, ["code", "customer_name", "issued_on", "valid_until", "grand_total", "status"], "-code");
   const [d, rows] = await Promise.all([read<Dashboard>(s.client.rpc("dashboard")), readPage<Quote>(q.order(order.column, { ascending: order.ascending }).order("id").range(from, to))]);
-  const k = d.quotes, create = <LinkButton variant="primary" href="/quotations/new">New quotation</LinkButton>;
+  const k = d.quotes, create = <LinkButton variant="primary" href="/quotations/new"><Plus size={16} weight="bold" />New quotation</LinkButton>;
   return (
     <>
       <PageHeader title="Quotations" description="Prices are locked when a quotation is created.">{create}</PageHeader>
@@ -29,7 +30,7 @@ export default async function QuotesPage({ searchParams }: { searchParams: Searc
         <DataTable rows={rows.rows} caption="Quotations" nav={{ path: "/quotations", query, sort: query.sort || "-code", page: pageNo, total: rows.total }}
           empty={k.total ? <Empty title="No quotations match these filters">Try a different search, or clear the filters.</Empty> : <Empty title="No quotations yet" action={create}>Create one from a lead, or start from scratch.</Empty>}
           columns={[
-            { key: "code", header: "Quotation", sort: "code", cell: (x) => <TextLink href={`/quotations/${x.id}`}>{x.code}</TextLink> },
+            { key: "code", header: "Quotation", sort: "code", cell: (x) => <TextLink href={`/quotations/${x.id}`} className="whitespace-nowrap">{x.code}</TextLink> },
             { key: "customer", header: "Customer", sort: "customer_name", cell: (x) => <span>{x.customer_name}{x.lead_id && <span className="block text-xs text-muted">{x.lead_code}</span>}</span> },
             { key: "lines", header: "Services", align: "right", cell: (x) => x.line_count },
             { key: "total", header: "Total", sort: "grand_total", align: "right", cell: (x) => s.format.money(x.grand_total) },

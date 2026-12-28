@@ -43,10 +43,10 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
             {lead.phone && <div className="mt-5"><ContactButtons phone={lead.phone} countryCode={s.settings.phone_country_code} name={lead.name} /></div>}
           </Card>
           <Card title="Quotations">
-            {quotes.length ? <ul className="space-y-3">{quotes.map((q) => <li key={q.id} className="flex flex-wrap items-center justify-between gap-3"><span><TextLink href={`/quotations/${q.id}`}>{q.code}</TextLink><span className="ml-2 text-xs text-muted">{s.format.date(q.issued_on)}</span></span><span className="flex items-center gap-3"><span className="tabular-nums">{s.format.money(q.grand_total)}</span><Status value={q.expired ? "Expired" : q.status} /></span></li>)}</ul>
+            {quotes.length ? <ul className="space-y-3">{quotes.map((q) => <li key={q.id} className="flex flex-wrap items-center justify-between gap-3"><span><TextLink href={`/quotations/${q.id}`} className="whitespace-nowrap">{q.code}</TextLink><span className="ml-2 text-xs text-muted">{s.format.date(q.issued_on)}</span></span><span className="flex items-center gap-3"><span className="tabular-nums">{s.format.money(q.grand_total)}</span><Status value={q.expired ? "Expired" : q.status} /></span></li>)}</ul>
               : <p className="text-muted">No quotations yet.</p>}
           </Card>
-          {sales.length > 0 && <Card title="Sales"><ul className="space-y-3">{sales.map((x) => <li key={x.id} className="flex justify-between gap-3"><TextLink href={`/sales/${x.id}`}>{x.code}</TextLink><span className="tabular-nums">{s.format.money(x.grand_total)}</span></li>)}</ul></Card>}
+          {sales.length > 0 && <Card title="Sales"><ul className="space-y-3">{sales.map((x) => <li key={x.id} className="flex justify-between gap-3"><TextLink href={`/sales/${x.id}`} className="whitespace-nowrap">{x.code}</TextLink><span className="tabular-nums">{s.format.money(x.grand_total)}</span></li>)}</ul></Card>}
           {tasks.length > 0 && <Card title="Follow-ups"><TaskList tasks={tasks} /></Card>}
         </div>
         <div className="space-y-5">

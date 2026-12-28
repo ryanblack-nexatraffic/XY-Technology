@@ -147,7 +147,7 @@ export function LeadBoard({ columns }: { columns: BoardColumn[] }) {
   };
   return (
     <>
-      <div className="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0" role="group" aria-label="Pipeline board">
+      <div className="-mx-4 flex snap-x scroll-px-4 gap-3 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0" role="group" aria-label="Pipeline board">
         {shown.map((c) => (
           <section key={c.stage} aria-label={`${c.stage}, ${c.total}`} onDragOver={(e) => { e.preventDefault(); setOver(c.stage); }} onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setOver(null); }} onDrop={(e) => drop(e, c.stage)}
             className={cx("flex w-[270px] shrink-0 snap-start flex-col rounded-card p-2 transition-colors", over === c.stage ? "bg-brand-soft" : "bg-sunken")}>

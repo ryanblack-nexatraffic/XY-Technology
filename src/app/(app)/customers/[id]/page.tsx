@@ -47,7 +47,7 @@ export default async function CustomerPage({ params }: { params: Promise<{ id: s
           <Card title="Sales" flush>
             {sales.length ? <ul className="pb-2">{sales.map((x) => (
               <li key={x.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
-                <span className="min-w-0"><TextLink href={`/sales/${x.id}`}>{x.code}</TextLink><span className="block text-[13px] text-muted">{x.service_name}, {f.date(x.sold_on)}</span></span>
+                <span className="min-w-0"><TextLink href={`/sales/${x.id}`} className="whitespace-nowrap">{x.code}</TextLink><span className="block text-[13px] text-muted">{x.service_name}, {f.date(x.sold_on)}</span></span>
                 <span className="flex flex-wrap items-center gap-2"><span className="tabular-nums">{f.money(x.grand_total)}</span><Status value={x.payment_status} />{x.stage && <StageBadge name={x.stage} kind={x.stage_kind} overdue={x.overdue} />}</span>
               </li>))}</ul> : <Empty title="No sales yet" />}
           </Card>

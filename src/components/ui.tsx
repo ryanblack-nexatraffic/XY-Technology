@@ -58,9 +58,9 @@ export function Card({ title, description, action, children, className, flush }:
   return (
     <section className={cx("min-w-0 rounded-card border border-line bg-surface shadow-card", className)}>
       {(title || action) && (
-        <div className={cx("flex flex-wrap items-start justify-between gap-3 px-5 pt-4", flush ? "pb-3" : "pb-1")}>
+        <div className={cx("flex items-start justify-between gap-3 px-5 pt-4", flush ? "pb-3" : "pb-1")}>
           <div className="min-w-0"><h2 className="text-[15px] font-semibold">{title}</h2>{description && <p className="mt-0.5 text-[13px] text-muted">{description}</p>}</div>
-          {action}
+          {action && <div className="shrink-0">{action}</div>}
         </div>
       )}
       <div className={flush ? "" : "p-5 pt-4"}>{children}</div>
@@ -72,7 +72,7 @@ export function Card({ title, description, action, children, className, flush }:
 export function Stats({ items, className }: { className?: string; items: { label: string; value: ReactNode; note?: ReactNode; tone?: "good" | "warn" | "bad"; href?: string }[] }) {
   const color = { good: "text-good", warn: "text-warn", bad: "text-bad" };
   return (
-    <dl className={cx("grid grid-cols-2 gap-x-6 gap-y-5 rounded-card border border-line bg-surface p-5 shadow-card sm:grid-cols-[repeat(auto-fit,minmax(136px,1fr))]", className)}>
+    <dl className={cx("grid grid-cols-2 gap-x-6 gap-y-5 rounded-card border border-line bg-surface p-5 shadow-card sm:grid-cols-[repeat(auto-fit,minmax(118px,1fr))]", className)}>
       {items.map((s) => (
         <div key={s.label} className="min-w-0">
           <dt className="text-[13px] text-muted">{s.href ? <Link href={s.href} className="underline-offset-4 hover:text-ink hover:underline">{s.label}</Link> : s.label}</dt>
