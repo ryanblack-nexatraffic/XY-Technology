@@ -75,7 +75,7 @@ Open <http://localhost:3000> and sign in. You choose your own password, then set
 
 1. In Vercel, choose **Add New > Project** and import this repository. Keep the detected Next.js settings.
 2. Under **Environment Variables**, add the five names above. Mark the two secret keys as sensitive.
-3. Choose the function region closest to your Supabase region.
+3. The server runs in Dublin (`dub1` in `vercel.json`), next to a Supabase project in West EU (Ireland). If your database is elsewhere, change this to the closest Vercel region.
 4. Deploy, open the site, and sign in as the first Admin.
 
 For later database changes, run `npx supabase db push` before you deploy the matching code. Turn on backups for the Supabase project before you enter real data. Database backups do not include uploaded files.
