@@ -8,7 +8,8 @@ import { lineTotals } from "@/lib/calc";
 import type { Uploaded } from "@/lib/types";
 import { useApp } from "../app-context";
 import { FilePicker } from "../file-picker";
-import { FormError, Input, Select, Textarea, useAction } from "../form";
+import { useConfirm } from "../confirm";
+import { Form, FormError, Input, Select, Textarea, useAction } from "../form";
 import { Button, Card, Details, Notice } from "../ui";
 import type { ServiceOption } from "./leads";
 import { Totals } from "./totals";
@@ -21,6 +22,7 @@ export type SalePrefill = {
 export function SaleForm({ services, prefill }: { services: ServiceOption[]; prefill: SalePrefill }) {
   const { settings, format, names } = useApp();
   const router = useRouter();
+  const confirm = useConfirm();
   const { pending, error, fields, submit, setError } = useAction();
   // Sent with the form, so a repeated click or retry can never create a second sale.
   const [requestId] = useState(() => crypto.randomUUID());
@@ -37,11 +39,13 @@ export function SaleForm({ services, prefill }: { services: ServiceOption[]; pre
   const methods = names("payment_method"), accounts = names("payment_account");
 
   return (
-    <form className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" onSubmit={(e) => {
-      e.preventDefault();
+    <Form className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]" onSubmit={async (e) => {
       const v = Object.fromEntries(new FormData(e.currentTarget));
       const missing = settings.sale_documents.filter((d) => !docs[d]);
       if (missing.length) { setError(`Still needed: ${missing.join(", ")}.`); return; }
+      setError(null);
+      if (!(await confirm({ tone: "primary", title: "Create this sale?", body: "It goes to operations straight away. Prices, tax and customer details on a sale cannot be edited later.", confirm: "Create sale",
+        facts: [["Customer", String(v.customer_name)], ["Grand total", format.money(t.total)], ["Paid now", format.money(Number(paid) || 0)], ["Still to pay", format.money(Math.max(0, pending_))]] }))) return;
       submit(() => createSale({ ...v, request_id: requestId, service_id: prefill.quote_line_id ? "" : serviceId, quote_line_id: prefill.quote_line_id, lead_id: prefill.lead_id, qty, discount: discount || 0, amount_paid: paid || 0,
         documents: Object.entries(docs).flatMap(([label, file]) => (file ? [{ label, ...file }] : [])) }),
         { quiet: true, then: (r) => { toast.success(`Sale ${r.code} created and sent to operations`); router.push(`/sales/${r.id}`); } });
@@ -52,9 +56,7 @@ export function SaleForm({ services, prefill }: { services: ServiceOption[]; pre
           {prefill.locked ? <Details columns={3} items={[["Service", `${prefill.locked.code}: ${prefill.locked.name}`], ["Quoted price", format.money(price)], ["Tax", `${rate}%`]]} /> : (
             <div className="grid gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
               <Input label="Service code" value={code} autoCapitalize="characters" autoComplete="off" onChange={(e) => { setCode(e.target.value); setServiceId(services.find((s) => s.code.toLowerCase() === e.target.value.trim().toLowerCase())?.id ?? ""); }} />
-              <Select label="Service" required value={serviceId} error={fields.service_id} onChange={(e) => { setServiceId(e.target.value); setCode(services.find((s) => s.id === e.target.value)?.code ?? ""); }} hint={service ? `${format.money(price)} each, tax ${rate}%. Set by the catalogue.` : code ? "No service has this code." : undefined}>
-                <option value="" disabled>Choose a service</option>{services.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </Select>
+              <Select label="Service" required value={serviceId} error={fields.service_id} placeholder="Choose a service" options={services.map((s) => ({ value: s.id, label: s.name, detail: `${s.code}, ${format.money(s.price)}` }))} onValue={(id) => { setServiceId(id); setCode(services.find((s) => s.id === id)?.code ?? ""); }} hint={service ? `${format.money(price)} each, tax ${rate}%. Set by the catalogue.` : code ? "No service has this code." : undefined} />
             </div>
           )}
           <div className="mt-4 grid grid-cols-2 gap-4 sm:max-w-sm">
@@ -72,8 +74,8 @@ export function SaleForm({ services, prefill }: { services: ServiceOption[]; pre
         {settings.sale_documents.length > 0 && <Card title="Documents" description="Files are private: only you, your Admin and the assigned operations member can open them."><div className="space-y-2.5">{settings.sale_documents.map((d) => <FilePicker key={d} label={d} required onChange={(file) => setDocs((all) => ({ ...all, [d]: file }))} />)}</div></Card>}
         <Card title="Payment">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Select label="Payment method" name="payment_method" required defaultValue={methods.length === 1 ? methods[0] : ""} error={fields.payment_method}><option value="" disabled>Choose a method</option>{methods.map((m) => <option key={m}>{m}</option>)}</Select>
-            <Select label="Paid into" name="payment_account" defaultValue="" optional><option value="">Not set</option>{accounts.map((m) => <option key={m}>{m}</option>)}</Select>
+            <Select label="Payment method" name="payment_method" required defaultValue={methods.length === 1 ? methods[0] : ""} error={fields.payment_method} placeholder="Choose a method" options={methods} />
+            <Select label="Paid into" name="payment_account" defaultValue="" optional options={[{ value: "", label: "Not set" }, ...accounts.map((m) => ({ value: m, label: m }))]} />
             <Input label="Amount paid now" type="number" inputMode="decimal" min={0} step="any" value={paid} onChange={(e) => setPaid(e.target.value)} hint="Later payments can be added to the sale." error={pending_ < 0 ? "More than the grand total" : fields.amount_paid} />
             <Textarea label="Notes" name="notes" optional maxLength={4000} className="sm:col-span-2" />
           </div>
@@ -86,6 +88,6 @@ export function SaleForm({ services, prefill }: { services: ServiceOption[]; pre
           <div className="mt-5 space-y-3"><FormError>{error}</FormError><Button type="submit" variant="primary" className="w-full" disabled={pending || off > price * q || pending_ < 0}>{pending ? "Creating sale..." : "Create sale"}</Button></div>
         </Card>
       </div>
-    </form>
+    </Form>
   );
 }

@@ -14,9 +14,9 @@ const PER_COLUMN = 40;
 
 export default async function LeadsPage({ searchParams }: { searchParams: Search }) {
   const s = await page("admin", "sales");
-  const { get, page: pageNo, from, to } = await params(searchParams);
+  const { get, getId, page: pageNo, from, to } = await params(searchParams);
   const admin = s.user.role === "admin", list = get("view") === "list";
-  const query = { view: get("view"), q: get("q"), stage: get("stage"), source: get("source"), owner: get("owner"), hot: get("hot"), sort: get("sort") };
+  const query = { view: get("view"), q: get("q"), stage: get("stage"), source: get("source"), owner: getId("owner"), hot: get("hot"), sort: get("sort") };
   const base = () => {
     let q = s.client.from("lead_list").select("*", { count: "exact" });
     if (query.q) q = q.or(matchAny(["code", "name", "phone", "interest"], query.q));

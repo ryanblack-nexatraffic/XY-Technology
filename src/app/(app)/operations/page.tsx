@@ -16,9 +16,9 @@ const PER_COLUMN = 40;
 export default async function OperationsPage({ searchParams }: { searchParams: Search }) {
   const s = await page("admin", "operations", "sales");
   if (s.user.role === "sales") redirect("/sales");
-  const { get, page: pageNo, from, to } = await params(searchParams);
+  const { get, getId, page: pageNo, from, to } = await params(searchParams);
   const admin = s.user.role === "admin", board = get("view") === "board", f = s.format;
-  const query = { view: get("view"), q: get("q"), stage: get("stage"), member: get("member"), show: get("show"), sort: get("sort") };
+  const query = { view: get("view"), q: get("q"), stage: get("stage"), member: get("member") === "none" ? "none" : getId("member"), show: get("show"), sort: get("sort") };
   const base = () => {
     let q = s.client.from("job_list").select("*", { count: "exact" });
     if (query.q) q = q.or(matchAny(["code", "service_name", "service_code"], query.q));

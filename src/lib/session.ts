@@ -17,17 +17,18 @@ export const currentProfile = cache(async (): Promise<Profile | null> => {
 
 /** Everything a page needs about the member and company. Redirects when they may not continue. */
 export const session = cache(async () => {
-  const user = await currentProfile();
-  if (!user || !user.active) redirect("/login?inactive=1");
-  if (user.must_change_password) redirect("/change-password");
   const client = await db();
-  const [settings, org, members, stages, lookups] = await Promise.all([
+  // Loaded together to save a round trip. The database answers only for active members, and nothing is used before the checks below.
+  const [user, settings, org, members, stages, lookups] = await Promise.all([
+    currentProfile(),
     client.from("org_settings").select("*").single(),
     client.from("organizations").select("name").single(),
     client.rpc("member_directory"),
     client.from("job_stages").select("id,name,kind,position,archived").order("position"),
     client.from("lookups").select("id,kind,name,weight,position,active").order("position"),
   ]);
+  if (!user || !user.active) redirect("/login?inactive=1");
+  if (user.must_change_password) redirect("/change-password");
   for (const r of [settings, org, members, stages, lookups]) if (r.error) throw new Error(r.error.message);
   const s = settings.data as Settings;
   const directory = members.data as Member[];

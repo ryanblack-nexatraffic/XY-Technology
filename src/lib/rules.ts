@@ -16,3 +16,14 @@ export const AUTOMATIONS: { key: string; when: string; then: string; note: strin
   { key: "payment_reminder", when: "A payment is still due", then: "Remind the sales member in their notifications", note: "Reminders appear in the app. No email or message is sent." },
   { key: "overdue_notice", when: "A follow-up is overdue", then: "Notify the Admin in their notifications", note: "The sales member always sees their own overdue tasks." },
 ];
+
+const LISTS: Record<string, string> = { lead_source: "Lead sources", expense_category: "Expense categories", payment_method: "Payment methods", payment_account: "Payment accounts" };
+
+/** The log stores short setting names. This puts them in the words used on screen. */
+export function auditText(entry: { record_ref: string; old_value: string; new_value: string }) {
+  const [, kind, key] = entry.record_ref.match(/^(Alert|Automation) (\w+)$/) ?? [];
+  const name = kind === "Alert" ? ALERTS[key]?.label : AUTOMATIONS.find((a) => a.key === key)?.then;
+  if (!name) return { record: LISTS[entry.record_ref] ?? entry.record_ref, before: entry.old_value, after: entry.new_value };
+  const onOff = (v: string) => (v === "true" ? "On" : v === "false" ? "Off" : v);
+  return { record: `${kind}: ${name}`, before: onOff(entry.old_value), after: onOff(entry.new_value) };
+}

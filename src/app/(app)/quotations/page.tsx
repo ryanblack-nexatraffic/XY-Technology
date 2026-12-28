@@ -11,9 +11,9 @@ export const metadata: Metadata = { title: "Quotations" };
 
 export default async function QuotesPage({ searchParams }: { searchParams: Search }) {
   const s = await page("admin", "sales");
-  const { get, page: pageNo, from, to } = await params(searchParams);
+  const { get, getId, page: pageNo, from, to } = await params(searchParams);
   const admin = s.user.role === "admin";
-  const query = { q: get("q"), status: get("status"), owner: get("owner"), sort: get("sort") };
+  const query = { q: get("q"), status: get("status"), owner: getId("owner"), sort: get("sort") };
   let q = s.client.from("quote_list").select("*", { count: "exact" });
   if (query.q) q = q.or(matchAny(["code", "customer_name", "phone", "lead_code"], query.q));
   if (query.status === "Expired") q = q.eq("expired", true); else if (query.status) q = q.eq("status", query.status);

@@ -8,7 +8,9 @@ import { toast } from "sonner";
 import { changeLeadStage, createLead, reassignLead, updateLead, type LeadCreated, type StageMoved } from "@/actions/crm";
 import { HOT_SCORE, LEAD_STAGES, type Lead, type Service } from "@/lib/types";
 import { useApp } from "../app-context";
-import { ActionButton, Dialog, DialogButton, FormButtons, FormError, Input, Select, useAction, values } from "../form";
+import { useConfirm, type Ask } from "../confirm";
+import { ActionButton, Dialog, DialogButton, Form, FormButtons, FormError, Input, Select, useAction, values } from "../form";
+import { Picker } from "../pickers";
 import { Badge, Button, cx, LinkButton } from "../ui";
 
 export type ServiceOption = Pick<Service, "id" | "code" | "name" | "price" | "tax_rate" | "active">;
@@ -19,12 +21,14 @@ function LeadForm({ lead, services, close }: { lead?: Lead; services: ServiceOpt
   const { pending, error, fields, submit, reset } = useAction();
   const [value, setValue] = useState(lead ? String(lead.value) : "");
   const [typed, setTyped] = useState(!!lead);
+  const [draft, setDraft] = useState<Record<string, string> | null>(null); // what was typed, kept while the duplicate notice is shown
+  const start = (key: "name" | "phone" | "source" | "service_id") => draft?.[key] ?? lead?.[key] ?? "";
   const [duplicate, setDuplicate] = useState<{ input: Record<string, string>; found: NonNullable<LeadCreated["duplicate"]> } | null>(null);
   const sources = names("lead_source");
   if (lead && !sources.includes(lead.source)) sources.push(lead.source);
 
   const add = (input: Record<string, string>, force: boolean) => submit(() => createLead({ ...input, force }), { quiet: true, then: (r) => {
-    if (r.duplicate) return setDuplicate({ input, found: r.duplicate });
+    if (r.duplicate) { setDraft(input); return setDuplicate({ input, found: r.duplicate }); }
     toast.success(`${r.code} added${r.owner ? ` for ${r.owner}` : ""}`);
     close(); router.push(`/leads/${r.id}`);
   } });
@@ -45,27 +49,23 @@ function LeadForm({ lead, services, close }: { lead?: Lead; services: ServiceOpt
     );
   }
   return (
-    <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => {
+    <Form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => {
       const v = values(e);
       if (lead) submit(() => updateLead({ ...v, id: lead.id }), { message: "Lead updated", quiet: true, then: close });
       else add(v, false);
     }}>
-      <Input label="Name" name="name" defaultValue={lead?.name} required maxLength={160} error={fields.name} className="sm:col-span-2" autoFocus />
-      <Input label="Phone" name="phone" type="tel" defaultValue={lead?.phone} optional error={fields.phone} />
-      <Select label="Source" name="source" defaultValue={lead?.source ?? ""} required error={fields.source}><option value="" disabled>Choose a source</option>{sources.map((s) => <option key={s}>{s}</option>)}</Select>
-      <Select label="Interested in" name="service_id" defaultValue={lead?.service_id ?? ""} optional className="sm:col-span-2" onChange={(e) => {
-        const s = services.find((x) => x.id === e.target.value);
-        if (s && !typed) setValue(String(s.price));
-      }}>
-        <option value="">Not decided yet</option>
-        {services.filter((s) => s.active || s.id === lead?.service_id).map((s) => <option key={s.id} value={s.id}>{s.code}: {s.name}</option>)}
-      </Select>
+      <Input label="Name" name="name" defaultValue={start("name")} required maxLength={160} error={fields.name} className="sm:col-span-2" autoFocus />
+      <Input label="Phone" name="phone" type="tel" defaultValue={start("phone")} optional error={fields.phone} />
+      <Select label="Source" name="source" defaultValue={start("source")} required error={fields.source} placeholder="Choose a source" options={sources} />
+      <Select label="Interested in" name="service_id" defaultValue={start("service_id")} optional className="sm:col-span-2" error={fields.service_id}
+        options={[{ value: "", label: "Not decided yet" }, ...services.filter((s) => s.active || s.id === lead?.service_id).map((s) => ({ value: s.id, label: s.name, detail: s.code }))]}
+        onValue={(id) => { const s = services.find((x) => x.id === id); if (s && !typed) setValue(String(s.price)); }} />
       <Input label="Expected value" name="value" type="number" inputMode="decimal" min={0} step="any" value={value} onChange={(e) => { setValue(e.target.value); setTyped(true); }} optional error={fields.value} />
       {user.role === "admin" && !lead && (
-        <Select label="Owner" name="owner_id" defaultValue="" hint="Automatic follows your assignment rule."><option value="">Automatic</option>{members.filter((m) => m.role === "sales" && m.active).map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}</Select>
+        <Select label="Owner" name="owner_id" defaultValue={draft?.owner_id ?? ""} hint="Automatic follows your assignment rule." options={[{ value: "", label: "Automatic" }, ...members.filter((m) => m.role === "sales" && m.active).map((m) => ({ value: m.id, label: m.full_name }))]} />
       )}
       <div className="space-y-3 sm:col-span-2"><FormError>{error}</FormError><FormButtons pending={pending} label={lead ? "Save changes" : "Add lead"} onCancel={close} /></div>
-    </form>
+    </Form>
   );
 }
 export function NewLeadButton({ services }: { services: ServiceOption[] }) {
@@ -90,32 +90,47 @@ export function WonDialog({ won, onClose, saleHref }: { won: StageMoved | null; 
   );
 }
 
+/** Winning, losing and reopening a deal have consequences, so they are confirmed. Other moves are not. */
+function stageQuestion(name: string, from: string, to: string): Ask | null {
+  if (to === "Won") return { tone: "primary", title: "Mark this deal as won?", body: `${name} becomes a customer, and the owner can create the sale.`, confirm: "Mark won" };
+  if (to === "Lost") return { title: "Mark this lead as lost?", body: `${name} leaves the open pipeline. You can move it back later.`, confirm: "Mark lost" };
+  if (from === "Won" || from === "Lost") return { title: "Reopen this lead?", body: `${name} is marked as ${from.toLowerCase()}. It will return to the pipeline as ${to}.`, confirm: "Reopen lead" };
+  return null;
+}
+
 export function LeadStageSelect({ lead, saleHref }: { lead: Pick<Lead, "id" | "stage" | "name">; saleHref: string }) {
   const { pending, submit } = useAction();
   const [won, setWon] = useState<StageMoved | null>(null);
   const [choice, setChoice] = useState(lead.stage);
+  const confirm = useConfirm();
+  const move = async (stage: string) => {
+    const question = stageQuestion(lead.name, lead.stage, stage);
+    if (question && !(await confirm(question))) return;
+    setChoice(stage); submit(() => changeLeadStage({ id: lead.id, stage }), { message: `Moved to ${stage}`, then: (r) => r.won && setWon(r) });
+  };
   return (
     <>
-      <select aria-label={`Stage for ${lead.name}`} className="control" disabled={pending} value={pending ? choice : lead.stage} onChange={(e) => { const stage = e.target.value; setChoice(stage); submit(() => changeLeadStage({ id: lead.id, stage }), { message: `Moved to ${stage}`, then: (r) => r.won && setWon(r) }); }}>
-        {LEAD_STAGES.map((s) => <option key={s}>{s}</option>)}
-      </select>
+      <Picker aria-label={`Stage for ${lead.name}`} disabled={pending} value={pending ? choice : lead.stage} onValue={move} options={LEAD_STAGES} />
       <WonDialog won={won} onClose={() => setWon(null)} saleHref={saleHref} />
     </>
   );
 }
 
 export function ReassignLead({ lead }: { lead: Lead }) {
-  const { members } = useApp();
+  const { members, memberName } = useApp();
   const [to, setTo] = useState(lead.owner_id);
   return (
-    <div className="flex gap-2">
-      <select aria-label="Lead owner" className="control" value={to} onChange={(e) => setTo(e.target.value)}>{members.filter((m) => (m.role === "sales" && m.active) || m.id === lead.owner_id).map((m) => <option key={m.id} value={m.id}>{m.full_name}</option>)}</select>
-      {to !== lead.owner_id && <ActionButton variant="primary" busy="Saving..." action={() => reassignLead({ id: lead.id, owner_id: to })} message="Owner changed">Change owner</ActionButton>}
+    <div className="space-y-3">
+      <Picker aria-label="Lead owner" value={to} onValue={setTo} options={members.filter((m) => (m.role === "sales" && m.active) || m.id === lead.owner_id).map((m) => ({ value: m.id, label: m.full_name }))} />
+      {to !== lead.owner_id && <ActionButton variant="primary" className="w-full" ask={{ tone: "primary", title: `Give this lead to ${memberName(to)}?`, body: `${memberName(lead.owner_id)} will no longer see it. Open quotations and follow-ups move with the lead.`, confirm: "Change owner" }} action={() => reassignLead({ id: lead.id, owner_id: to })} message="Owner changed">Change owner</ActionButton>}
     </div>
   );
 }
 
 export type BoardColumn = { stage: string; total: number; leads: Lead[] };
+
+/** The order the server uses, so a moved card lands where it will stay. */
+const asListed = (a: Lead, b: Lead) => b.score - a.score || b.created_at.localeCompare(a.created_at);
 
 /** Drag a card between stages, or use the menu on the card (keyboard and touch). */
 export function LeadBoard({ columns }: { columns: BoardColumn[] }) {
@@ -126,10 +141,13 @@ export function LeadBoard({ columns }: { columns: BoardColumn[] }) {
   const [shown, move] = useOptimistic(columns, (now, m: { id: string; stage: string }) => {
     const lead = now.flatMap((c) => c.leads).find((l) => l.id === m.id);
     if (!lead) return now;
-    return now.map((c) => c.stage === lead.stage ? { ...c, total: c.total - 1, leads: c.leads.filter((l) => l.id !== m.id) } : c.stage === m.stage ? { ...c, total: c.total + 1, leads: [{ ...lead, stage: m.stage }, ...c.leads] } : c);
+    return now.map((c) => c.stage === lead.stage ? { ...c, total: c.total - 1, leads: c.leads.filter((l) => l.id !== m.id) } : c.stage === m.stage ? { ...c, total: c.total + 1, leads: [...c.leads, { ...lead, stage: m.stage }].sort(asListed) } : c);
   });
-  const change = (id: string, from: string, stage: string) => {
+  const confirm = useConfirm();
+  const change = async (id: string, from: string, stage: string) => {
     if (from === stage) return;
+    const question = stageQuestion(columns.flatMap((c) => c.leads).find((l) => l.id === id)?.name ?? "This lead", from, stage);
+    if (question && !(await confirm(question))) return;
     start(async () => {
       move({ id, stage });
       try {
@@ -143,7 +161,7 @@ export function LeadBoard({ columns }: { columns: BoardColumn[] }) {
   const drop = (e: DragEvent, stage: string) => {
     e.preventDefault(); setOver(null);
     const [id, from] = e.dataTransfer.getData("text/plain").split("|");
-    if (id && from) change(id, from, stage);
+    if (id && from) void change(id, from, stage);
   };
   return (
     <>
@@ -159,7 +177,7 @@ export function LeadBoard({ columns }: { columns: BoardColumn[] }) {
                   {l.interest && <p className="mt-0.5 truncate text-[13px] text-muted">{l.interest}</p>}
                   <p className="mt-2 flex items-baseline justify-between gap-2 text-[13px]"><span className="tabular-nums">{format.money(l.value)}</span><span className="text-xs text-muted">Score {l.score}</span></p>
                   {user.role === "admin" && <p className="mt-1 text-xs text-muted">{memberName(l.owner_id)}</p>}
-                  <select aria-label={`Move ${l.name}`} className="control mt-2.5 !min-h-10 !py-1 !text-[13px] sm:!min-h-8" value={l.stage} onChange={(e) => change(l.id, l.stage, e.target.value)}>{LEAD_STAGES.map((s) => <option key={s}>{s}</option>)}</select>
+                  <Picker aria-label={`Move ${l.name}`} className="mt-2.5 !min-h-10 !py-1 !text-[13px] sm:!min-h-8" value={l.stage} onValue={(stage) => change(l.id, l.stage, stage)} options={LEAD_STAGES} />
                 </li>
               ))}
               {!c.leads.length && <li className="px-2 py-6 text-center text-[13px] text-muted">No leads</li>}

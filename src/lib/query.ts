@@ -5,7 +5,9 @@ export async function params(search: Search) {
   const raw = await search;
   const get = (key: string) => { const v = raw[key]; return ((Array.isArray(v) ? v[0] : v) ?? "").trim().slice(0, 200); };
   const pageNo = Math.min(100000, Math.max(1, Math.trunc(Number(get("page"))) || 1));
-  return { get, page: pageNo, from: (pageNo - 1) * PAGE_SIZE, to: pageNo * PAGE_SIZE - 1 };
+  /** A record id from the address, or nothing when it is not one. */
+  const getId = (key: string) => (isUuid(get(key)) ? get(key) : "");
+  return { get, getId, page: pageNo, from: (pageNo - 1) * PAGE_SIZE, to: pageNo * PAGE_SIZE - 1 };
 }
 
 /** "field" or "-field", limited to the columns the page allows. */

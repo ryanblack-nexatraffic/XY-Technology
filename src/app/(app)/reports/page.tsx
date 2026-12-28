@@ -4,6 +4,7 @@ import { RankedBars } from "@/components/charts";
 import { PrintButton } from "@/components/features/print";
 import { RangePicker } from "@/components/features/range";
 import { buttonClass, Card, Empty, Notice, PageHeader, Stats } from "@/components/ui";
+import { round } from "@/lib/calc";
 import { params, type Search } from "@/lib/query";
 import { readRange } from "@/lib/range";
 import { page, read } from "@/lib/session";
@@ -25,7 +26,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Sear
       {range.backwards && <Notice tone="bad" className="mb-5">The start date is after the end date, so nothing is shown.</Notice>}
       {!r.count ? <Card flush><Empty title="No sales in this period">Choose a longer period, or come back after the first sale.</Empty></Card> : (
         <>
-          <Stats className="mb-5" items={[{ label: "Sales", value: r.count }, { label: "Revenue", value: s.format.money(r.total) }, { label: "Average sale", value: s.format.money(Math.round(r.total / r.count)) }]} />
+          <Stats className="mb-5" items={[{ label: "Sales", value: r.count }, { label: "Revenue", value: s.format.money(r.total) }, { label: "Average sale", value: s.format.money(round(r.total / r.count, s.settings.money_decimals ?? 0)) }]} />
           <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <Card title="Revenue by service"><RankedBars data={r.by_service} share /></Card>
             <Card title="Revenue by payment method" description="Grouped by the method chosen when the sale was made." className="lg:self-start"><RankedBars data={r.by_method} share /></Card>

@@ -16,7 +16,7 @@ export default async function QuotePage({ params }: { params: Promise<{ id: stri
     <>
       <PageHeader back={{ href: "/quotations", label: "quotations" }} title={<span className="flex flex-wrap items-center gap-3">{q.code}<Status value={q.expired ? "Expired" : q.status} /></span>} description={`For ${q.customer_name}`}>
         <LinkButton href={`/quotations/${q.id}/document`}>Document</LinkButton>
-        <QuoteActions quote={{ id: q.id, status: q.status, code: q.code }} firstOpenLine={lines.find((l) => !l.sale_id)?.id ?? null} />
+        <QuoteActions quote={{ id: q.id, status: q.status, code: q.code, expired: q.expired }} firstOpenLine={lines.find((l) => !l.sale_id)?.id ?? null} />
       </PageHeader>
       {canSell && !sales && <Notice className="mb-5">{s.memberName(q.owner_id)} can now create the sale from their account.</Notice>}
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_320px]">

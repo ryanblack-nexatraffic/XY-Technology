@@ -10,9 +10,9 @@ export const metadata: Metadata = { title: "Customers" };
 
 export default async function CustomersPage({ searchParams }: { searchParams: Search }) {
   const s = await page("admin", "sales");
-  const { get, page: pageNo, from, to } = await params(searchParams);
+  const { get, getId, page: pageNo, from, to } = await params(searchParams);
   const admin = s.user.role === "admin";
-  const query = { q: get("q"), owner: get("owner"), show: get("show"), sort: get("sort") };
+  const query = { q: get("q"), owner: getId("owner"), show: get("show"), sort: get("sort") };
   let q = s.client.from("customer_list").select("*", { count: "exact" });
   if (query.q) q = q.or(matchAny(["code", "name", "phone", "email"], query.q));
   if (admin && query.owner) q = q.eq("owner_id", query.owner);

@@ -13,9 +13,9 @@ export const metadata: Metadata = { title: "Tasks" };
 
 export default async function TasksPage({ searchParams }: { searchParams: Search }) {
   const s = await page("admin", "sales");
-  const { get, page: pageNo, from, to } = await params(searchParams);
+  const { get, getId, page: pageNo, from, to } = await params(searchParams);
   const admin = s.user.role === "admin";
-  const query = { state: get("state"), q: get("q"), type: get("type"), member: get("member"), sort: get("sort") };
+  const query = { state: get("state"), q: get("q"), type: get("type"), member: getId("member"), sort: get("sort") };
   let q = s.client.from("task_list").select("*", { count: "exact" });
   if (query.state === "Open" || !query.state) q = q.eq("done", false);
   else if (query.state !== "All") q = q.eq("state", query.state);
