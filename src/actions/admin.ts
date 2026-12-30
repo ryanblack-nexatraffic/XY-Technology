@@ -106,7 +106,10 @@ export async function setMemberActive(input: unknown) {
     // The database blocks or restores access at once; the ban also ends the sign-in itself.
     await rpc("set_member_active", { p_id: d.id, p_active: d.active });
     const { error } = await accounts().auth.admin.updateUserById(d.id, { ban_duration: d.active ? "none" : "876000h" });
-    if (error) console.error("Ban update", error.message);
+    if (error) {
+      console.error("Ban update", error.message);
+      if (d.active) throw new UserError("The account is active again, but sign-in is still blocked. Please deactivate and activate it once more.");
+    }
   });
 }
 
@@ -135,7 +138,7 @@ export async function resetPassword(input: unknown) {
 const settings = z.object({
   company_name: text("Company name", 120), currency_code: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, "Choose a currency."), number_locale: text("Number format", 20),
   money_decimals: z.coerce.number().int().min(0).max(3), timezone: text("Time zone", 60), fiscal_year_start_month: z.coerce.number("Choose a month.").int().min(1, "Choose a month.").max(12),
-  phone_country_code: z.string().trim().regex(/^\+?\d{0,4}$/, "Use digits only, for example 91.").optional().default(""), tax_label: text("Tax name", 20), default_tax_rate: rate,
+  phone_country_code: z.string().trim().regex(/^\+?\d{0,4}$/, "Use digits only, for example 91.").optional().default(""), tax_label: text("Tax name", 20).regex(/\p{L}/u, "Enter a word such as GST or VAT, not a number."), default_tax_rate: rate,
   tax_components: z.array(z.object({ label: text("Component name", 20), share: z.coerce.number().gt(0, "Each share must be above zero.").max(100) })).max(4), tax_id_label: optionalText(40), tax_id_value: optionalText(60),
   pnl_includes_tax: z.boolean(), tagline: optionalText(160), address: optionalText(400), contact_email: email, contact_phone: optionalText(30),
   company_monthly_target: amount("Monthly target").optional(), large_expense_threshold: amount("Large expense amount").optional(), high_value_lead_threshold: amount("High-value lead amount").optional(),

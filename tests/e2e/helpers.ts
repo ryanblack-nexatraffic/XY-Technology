@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { PASSWORD, PDF } from "../helpers/stack";
 
 export const STATE = "tests/.state";
@@ -18,3 +18,16 @@ export const attach = async (page: Page, label: string, name = "scan.pdf", type 
 };
 /** The value printed beside a label in a list of label and value pairs. */
 export const valueOf = (page: Page, label: string | RegExp) => page.locator("dl div").filter({ has: page.locator("dt", { hasText: label }) }).locator("dd").first();
+/** Opens one of our select menus and picks an option by its visible name. */
+export async function choose(control: Locator, option: string | RegExp) {
+  await control.click();
+  const list = control.page().getByRole("listbox");
+  await list.getByRole("option", typeof option === "string" ? { name: option, exact: true } : { name: option }).click();
+  await expect(list).toHaveCount(0);
+}
+/** Reads the question, then goes ahead. */
+export async function agree(page: Page, title: string | RegExp, button: string) {
+  const popup = page.getByRole("alertdialog", { name: title });
+  await expect(popup).toBeVisible();
+  await popup.getByRole("button", { name: button, exact: true }).click();
+}

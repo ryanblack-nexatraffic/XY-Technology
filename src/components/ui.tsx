@@ -11,6 +11,7 @@ const VARIANT = {
   secondary: "border border-line-strong/60 bg-surface text-ink hover:border-line-strong hover:bg-sunken",
   quiet: "text-muted hover:bg-sunken hover:text-ink",
   danger: "border border-bad/50 bg-surface text-bad hover:bg-bad-soft",
+  destroy: "bg-[#a92c2a] text-[#fefcfe] hover:bg-[#8f2422]",
 };
 const SIZE = { md: "min-h-11 px-4 text-sm sm:min-h-10", sm: "min-h-10 px-3 text-[13px] sm:min-h-8", icon: "size-11 sm:size-9" };
 export type ButtonStyle = { variant?: keyof typeof VARIANT; size?: keyof typeof SIZE };

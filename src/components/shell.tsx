@@ -14,6 +14,7 @@ import type { Notification } from "@/lib/notifications";
 import { ROLE_LABEL } from "@/lib/types";
 import { useApp } from "./app-context";
 import { Mark } from "./brand";
+import { useConfirm } from "./confirm";
 import { CommandSearch } from "./command-search";
 import { buttonClass, cx, Skeleton } from "./ui";
 
@@ -112,6 +113,7 @@ function ThemeToggle() {
 function UserMenu() {
   const { user } = useApp();
   const [pending, start] = useTransition();
+  const confirm = useConfirm();
   const initials = user.full_name.split(/\s+/).map((p) => p[0]).slice(0, 2).join("").toUpperCase();
   const item = "flex min-h-11 cursor-pointer items-center gap-2.5 rounded-control px-3 text-[13px] outline-none data-[highlighted]:bg-sunken sm:min-h-9";
   return (
@@ -121,7 +123,7 @@ function UserMenu() {
         <DropdownMenu.Content align="end" sideOffset={6} className="dialog-overlay z-50 w-60 rounded-card border border-line bg-surface p-1.5 shadow-pop">
           <div className="px-3 pb-2.5 pt-2"><p className="truncate text-[13px] font-medium">{user.full_name}</p><p className="truncate text-xs text-muted">{user.email}</p><p className="mt-0.5 text-xs text-muted">{ROLE_LABEL[user.role]}</p></div>
           <DropdownMenu.Item asChild><Link href="/change-password" className={item}><Password size={16} />Change password</Link></DropdownMenu.Item>
-          <DropdownMenu.Item disabled={pending} onSelect={(e) => { e.preventDefault(); start(() => signOut()); }} className={item}><SignOut size={16} />{pending ? "Signing out..." : "Sign out"}</DropdownMenu.Item>
+          <DropdownMenu.Item disabled={pending} onSelect={async () => { if (await confirm({ tone: "primary", title: "Sign out?", body: "Anything you have typed but not saved is lost.", confirm: "Sign out" })) start(() => signOut()); }} className={item}><SignOut size={16} />Sign out</DropdownMenu.Item>
         </DropdownMenu.Content>
       </DropdownMenu.Portal>
     </DropdownMenu.Root>

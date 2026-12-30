@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { auditText } from "@/lib/rules";
 import { contactLinks, dateRange, lineTotals, profit, round, splitTax } from "@/lib/calc";
 import { parseServices, toCsv } from "@/lib/csv";
 import { makeFormat, todayIn } from "@/lib/format";
@@ -59,4 +60,12 @@ describe("CSV", () => {
     expect(r.rows).toEqual([{ code: "A1", name: "Logo, set", category: "Design", price: 1500, tax_rate: 18, tax_code: "998", expected_days: 5 }]); expect(r.errors).toHaveLength(3);
   });
   it("never lets a cell run as a formula", () => expect(toCsv([["=1+1", "+91 1", "a,b", 5]])).toBe("\uFEFF'=1+1,'+91 1,\"a,b\",5"));
+});
+
+describe("audit log wording", () => {
+  it("shows settings by the names used on screen", () => {
+    expect(auditText({ record_ref: "Alert newSale", old_value: "true", new_value: "false" })).toEqual({ record: "Alert: New sale submitted", before: "On", after: "Off" });
+    expect(auditText({ record_ref: "lead_source", old_value: "", new_value: "+Fair" })).toEqual({ record: "Lead sources", before: "", after: "+Fair" });
+    expect(auditText({ record_ref: "XY-2026-00001", old_value: "", new_value: "true" })).toEqual({ record: "XY-2026-00001", before: "", after: "true" });
+  });
 });

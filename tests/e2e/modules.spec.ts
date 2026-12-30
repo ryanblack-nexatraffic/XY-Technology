@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
-import { seeded, state, toast } from "./helpers";
+import { agree, choose, seeded, state, toast } from "./helpers";
 
 // Each test creates what it changes, so they can all run at the same time.
 test.describe("admin", () => {
@@ -12,12 +12,12 @@ test.describe("admin", () => {
     const form = page.getByRole("dialog");
     await form.getByLabel("Name", { exact: true }).fill("Deccan Prints");
     await form.getByLabel("Phone").fill("90000 11111");
-    await form.getByLabel("Source").selectOption("Manual");
-    await form.getByLabel("Owner").selectOption({ label: "Sunil Sales" });
+    await choose(form.getByLabel("Source"), "Manual");
+    await choose(form.getByLabel("Owner"), "Sunil Sales");
     await form.getByRole("button", { name: "Add lead" }).click();
     await expect(page.getByRole("heading", { name: /Deccan Prints/ })).toBeVisible(); // the new lead opens
     await page.goto("/leads");
-    await page.getByRole("combobox", { name: "Move Deccan Prints" }).selectOption("Contacted");
+    await choose(page.getByRole("combobox", { name: "Move Deccan Prints" }), "Contacted");
     await toast(page, "Moved to Contacted");
     await expect(page.getByRole("region", { name: /^Contacted/ })).toContainText("Deccan Prints");
 
@@ -25,21 +25,24 @@ test.describe("admin", () => {
     await page.getByRole("button", { name: "Add lead" }).first().click();
     await form.getByLabel("Name", { exact: true }).fill("Deccan Prints again");
     await form.getByLabel("Phone").fill("+91 90000 11111");
-    await form.getByLabel("Source").selectOption("Manual");
+    await choose(form.getByLabel("Source"), "Manual");
     await form.getByRole("button", { name: "Add lead" }).click();
     await expect(form.getByRole("button", { name: "Create anyway" })).toBeVisible();
+    await form.getByRole("button", { name: "Back to form" }).click();
+    await expect(form.getByLabel("Name", { exact: true })).toHaveValue("Deccan Prints again"); // nothing typed is lost
     await page.keyboard.press("Escape");
 
     await page.goto("/leads?view=list&q=Deccan");
     await expect(page.getByRole("row")).toHaveCount(2);
     await page.getByRole("link", { name: "Deccan Prints", exact: true }).click();
-    await page.getByLabel("Lead owner").selectOption({ label: "Sana Sales" });
+    await choose(page.getByLabel("Lead owner"), "Sana Sales");
     await page.getByRole("button", { name: "Change owner" }).click();
+    await agree(page, "Give this lead to Sana Sales?", "Change owner");
     await toast(page, "Owner changed");
   });
 
   test("leads: a card can be dragged to another stage", async ({ page }) => {
-    await page.goto("/leads");
+    await page.goto("/leads", { waitUntil: "networkidle" }); // a drag is not repeated once the page is ready
     await page.getByRole("listitem").filter({ hasText: "Verma Foods" }).dragTo(page.getByRole("region", { name: /^Qualified/ }));
     await toast(page, "Moved to Qualified");
   });
@@ -53,7 +56,7 @@ test.describe("admin", () => {
     await toast(page, "Task completed");
     await page.goto("/tasks?state=Completed");
     await page.getByRole("button", { name: "Delete Order new visiting cards" }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Delete task" }).click();
+    await agree(page, "Delete this task?", "Delete task");
     await toast(page, "Task deleted");
   });
 
@@ -62,6 +65,7 @@ test.describe("admin", () => {
     await page.getByRole("button", { name: "Import CSV" }).click();
     await page.getByLabel("CSV file").setInputFiles({ name: "s.csv", mimeType: "text/csv", buffer: Buffer.from('code,name,category,price,gst,sac,expectedDays\nLOGO,"Logo, full set",Design,"7,500",18,998391,4\n') });
     await page.getByRole("dialog").getByRole("button", { name: /^Import/ }).click();
+    await agree(page, "Import 1 service?", "Import");
     await expect(page.getByRole("dialog")).toBeHidden();
     await page.goto("/services?q=LOGO");
     await expect(page.getByRole("row", { name: /Logo, full set/ })).toContainText("₹7,500");
@@ -90,8 +94,8 @@ test.describe("admin", () => {
     await page.getByRole("button", { name: "Add expense" }).first().click();
     const form = page.getByRole("dialog");
     await form.getByLabel("Vendor").fill("Paper Mart");
-    await form.getByLabel("Category").selectOption("Misc");
-    await form.getByLabel("Payment method").selectOption("Cash");
+    await choose(form.getByLabel("Category"), "Misc");
+    await choose(form.getByLabel("Payment method"), "Cash");
     await form.getByLabel("Amount before tax").fill("450");
     await form.getByRole("button", { name: "Add expense" }).click();
     const row = page.getByRole("row", { name: /Paper Mart/ });
@@ -101,7 +105,7 @@ test.describe("admin", () => {
     await page.getByRole("dialog").getByRole("button", { name: /Save/ }).click();
     await expect(row).toContainText("₹500");
     await row.getByRole("button", { name: /^Delete/ }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Delete expense" }).click();
+    await agree(page, "Delete this expense?", "Delete expense");
     await expect(row).toHaveCount(0);
   });
 
@@ -133,7 +137,7 @@ test.describe("admin", () => {
     await expect(page.getByRole("row", { name: /Tara Temp/ })).toContainText("₹50,000");
     await menu.click();
     await page.getByRole("menuitem", { name: "Reset password" }).click();
-    await dialog.getByRole("button", { name: "Reset password" }).click();
+    await agree(page, "Reset this password?", "Reset password");
     await expect(dialog.getByText("New temporary password")).toBeVisible();
     const password = (await dialog.locator("dd").nth(1).textContent())!.trim();
     await dialog.getByRole("button", { name: "Done" }).click();
@@ -146,7 +150,7 @@ test.describe("admin", () => {
     await other.context().close();
     await menu.click();
     await page.getByRole("menuitem", { name: "Remove" }).click();
-    await dialog.getByRole("button", { name: "Remove member" }).click();
+    await agree(page, "Remove this member?", "Remove member");
     await expect(page.getByRole("row", { name: /Tara Temp/ })).toHaveCount(0);
     await page.getByRole("button", { name: "Actions for Asha Admin" }).click();
     await expect(page.getByRole("menuitem")).toHaveText(["Edit"]);
@@ -162,6 +166,7 @@ test.describe("admin", () => {
     await page.goto("/automation");
     const rule = page.getByRole("switch", { name: "Create a follow-up task for its owner" });
     await rule.click();
+    await agree(page, "Turn this rule off?", "Turn off");
     await expect(page.locator("[data-sonner-toast]").first()).toContainText("off");
     await page.reload();
     await expect(rule).not.toBeChecked();
@@ -175,7 +180,7 @@ test.describe("admin", () => {
     await expect(page.getByRole("button", { name: "Rename Quality check" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Remove Completed" })).toHaveCount(0);
     await page.getByRole("button", { name: "Remove Quality check" }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Remove stage" }).click();
+    await agree(page, /Remove "Quality check"/, "Remove stage");
     await expect(page.getByRole("button", { name: "Rename Quality check" })).toHaveCount(0);
     await page.goto("/settings?tab=lists");
     await page.getByRole("button", { name: "Add to Payment accounts" }).click();
@@ -183,11 +188,12 @@ test.describe("admin", () => {
     await page.getByRole("dialog").getByRole("button", { name: "Add" }).click();
     await expect(page.getByText("HDFC current")).toBeVisible();
     await page.goto("/settings");
-    await page.getByLabel("Currency").selectOption("USD");
+    await choose(page.getByLabel("Currency"), "USD US Dollar");
     await page.getByRole("button", { name: "Save settings" }).click();
+    await agree(page, "Save these changes?", "Save changes");
     await expect(page.getByRole("main").getByRole("alert")).toBeVisible();
     await page.reload();
-    await expect(page.getByLabel("Currency")).toHaveValue("INR");
+    await expect(page.getByLabel("Currency")).toHaveAttribute("data-value", "INR");
   });
 
   test("search: the quick search opens a record", async ({ page }) => {
@@ -213,7 +219,7 @@ test.describe("sales", () => {
   test("quotations: a draft can be edited and deleted, then a sent one is fixed", async ({ page }) => {
     await page.goto("/quotations/new");
     await page.getByLabel("Customer name").fill("Harbour Cafe");
-    await page.getByLabel("Service", { exact: true }).selectOption({ label: "SEO: SEO plan" });
+    await choose(page.getByLabel("Service", { exact: true }), /^SEO plan/);
     await page.getByLabel("Quantity").fill("3");
     await page.getByRole("button", { name: "Save draft" }).click();
     await expect(page.getByRole("heading", { name: /QT-/ })).toBeVisible();
@@ -224,7 +230,7 @@ test.describe("sales", () => {
     await expect(page).toHaveURL(/quotations\/[0-9a-f-]{36}$/);
     await expect(page.getByRole("main")).toContainText("₹5,901");
     await page.getByRole("button", { name: "Delete" }).click();
-    await page.getByRole("alertdialog").getByRole("button", { name: "Delete draft" }).click();
+    await agree(page, "Delete this draft?", "Delete draft");
     await expect(page).toHaveURL(/quotations$/);
     await page.goto(`/quotations/${seeded().quoteId}/edit`);
     await expect(page.getByRole("button", { name: "Save draft" })).toHaveCount(0);
@@ -241,7 +247,7 @@ test.describe("sales", () => {
   test("a sale above its price cannot be sent", async ({ page }) => {
     await page.goto("/sales/new");
     await page.getByLabel("Service code").fill("web");
-    await expect(page.getByLabel("Service", { exact: true })).not.toHaveValue("");
+    await expect(page.getByLabel("Service", { exact: true })).not.toHaveAttribute("data-value", "");
     await page.getByLabel("Discount").fill("10001");
     await expect(page.getByText("More than the price")).toBeVisible();
     await expect(page.getByRole("button", { name: "Create sale" })).toBeDisabled();

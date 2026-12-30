@@ -25,6 +25,6 @@ export default defineConfig({
   projects: [
     { name: "journey", testMatch: "journey.spec.ts" },
     { name: "seed", testMatch: "seed.setup.ts", dependencies: ["journey"] },
-    { name: "app", testMatch: ["access.spec.ts", "modules.spec.ts", "assistant.spec.ts", "responsive.spec.ts"], dependencies: ["seed"] },
+    { name: "app", testMatch: ["access.spec.ts", "controls.spec.ts", "modules.spec.ts", "assistant.spec.ts", "responsive.spec.ts"], dependencies: ["seed"] },
   ],
 });

@@ -4,20 +4,20 @@ import { ArrowCounterClockwise, Check, PencilSimple, Plus, Trash } from "@phosph
 import { deleteTask, saveTask, setTaskDone } from "@/actions/crm";
 import type { Task } from "@/lib/types";
 import { useApp } from "../app-context";
-import { ActionButton, ConfirmButton, DialogButton, FormButtons, FormError, Input, Select, useAction, values } from "../form";
+import { ActionButton, DateField, DialogButton, Form, FormButtons, FormError, Input, Select, useAction, values } from "../form";
 import { Status, TextLink } from "../ui";
 
 function TaskForm({ task, close }: { task?: Task; close: () => void }) {
   const { user, members, today } = useApp();
   const { pending, error, fields, submit } = useAction();
   return (
-    <form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const v = values(e); submit(() => saveTask({ ...v, id: task?.id }), { message: task ? "Task updated" : "Task added", quiet: true, then: close }); }}>
+    <Form className="grid gap-4 sm:grid-cols-2" onSubmit={(e) => { const v = values(e); submit(() => saveTask({ ...v, id: task?.id }), { message: task ? "Task updated" : "Task added", quiet: true, then: close }); }}>
       <Input label="Title" name="title" defaultValue={task?.title} required maxLength={200} error={fields.title} className="sm:col-span-2" autoFocus />
-      <Select label="Type" name="type" defaultValue={task?.type ?? "Call"}>{["Call", "Meeting", "Follow-up"].map((t) => <option key={t}>{t}</option>)}</Select>
-      <Input label="Due" name="due_on" type="date" defaultValue={task?.due_on ?? today} required error={fields.due_on} />
-      {user.role === "admin" && <Select label="Assigned to" name="assigned_to" defaultValue={task?.assigned_to ?? user.id} className="sm:col-span-2">{members.filter((m) => (m.active && m.role !== "operations") || m.id === task?.assigned_to).map((m) => <option key={m.id} value={m.id}>{m.full_name}{m.id === user.id ? " (you)" : ""}</option>)}</Select>}
+      <Select label="Type" name="type" defaultValue={task?.type ?? "Call"} options={["Call", "Meeting", "Follow-up"]} />
+      <DateField label="Due" name="due_on" defaultValue={task?.due_on ?? today} required error={fields.due_on} />
+      {user.role === "admin" && <Select label="Assigned to" name="assigned_to" defaultValue={task?.assigned_to ?? user.id} className="sm:col-span-2" options={members.filter((m) => (m.active && m.role !== "operations") || m.id === task?.assigned_to).map((m) => ({ value: m.id, label: `${m.full_name}${m.id === user.id ? " (you)" : ""}` }))} />}
       <div className="space-y-3 sm:col-span-2"><FormError>{error}</FormError><FormButtons pending={pending} label={task ? "Save changes" : "Add task"} onCancel={close} /></div>
-    </form>
+    </Form>
   );
 }
 export function NewTaskButton() {
@@ -35,7 +35,7 @@ export function TaskActions({ task }: { task: Task }) {
     <span className="flex items-center justify-end gap-1">
       <DoneButton task={task} />
       <DialogButton variant="quiet" size="icon" icon={<PencilSimple size={16} />} label="" ariaLabel={`Edit ${task.title}`} title="Edit task">{(close) => <TaskForm task={task} close={close} />}</DialogButton>
-      <ConfirmButton variant="quiet" size="icon" ariaLabel={`Delete ${task.title}`} title="Delete this task?" body={`"${task.title}" will be removed for good.`} confirm="Delete task" message="Task deleted" action={() => deleteTask({ id: task.id })}><Trash size={16} /></ConfirmButton>
+      <ActionButton variant="quiet" size="icon" ariaLabel={`Delete ${task.title}`} ask={{ title: "Delete this task?", body: `"${task.title}" will be removed for good.`, confirm: "Delete task" }} message="Task deleted" action={() => deleteTask({ id: task.id })}><Trash size={16} /></ActionButton>
     </span>
   );
 }

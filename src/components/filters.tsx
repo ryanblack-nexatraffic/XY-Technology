@@ -3,6 +3,7 @@
 import { MagnifyingGlass, X } from "@phosphor-icons/react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState, useTransition } from "react";
+import { Picker } from "./pickers";
 import { buttonClass, cx } from "./ui";
 
 type Choice = { name: string; label: string; options: { value: string; label: string }[] };
@@ -39,10 +40,8 @@ export function Filters({ search, choices = [], keep = [] }: { search?: string; 
         </div>
       )}
       {choices.map((c) => (
-        <select key={c.name} aria-label={c.label} className="control !w-auto max-w-full flex-1 sm:flex-none" value={current.get(c.name) ?? ""} onChange={(e) => go({ [c.name]: e.target.value })}>
-          <option value="">{c.label}: all</option>
-          {c.options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
-        </select>
+        <Picker key={c.name} aria-label={c.label} className="!w-auto min-w-36 max-w-full flex-1 sm:max-w-60 sm:flex-none" value={current.get(c.name) ?? ""} onValue={(v) => go({ [c.name]: v })}
+          options={[{ value: "", label: "All" }, ...c.options]} display={(o) => (o?.value ? o.label : `${c.label}: all`)} />
       ))}
       {active && <button type="button" onClick={clear} className={buttonClass({ variant: "quiet", size: "sm" })}><X size={14} />Clear</button>}
     </div>

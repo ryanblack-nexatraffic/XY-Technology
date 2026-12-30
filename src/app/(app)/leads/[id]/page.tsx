@@ -50,7 +50,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
           {tasks.length > 0 && <Card title="Follow-ups"><TaskList tasks={tasks} /></Card>}
         </div>
         <div className="space-y-5">
-          <Card title="Stage"><LeadStageSelect key={lead.stage} lead={lead} saleHref={saleHref} /></Card>
+          <Card title="Stage"><LeadStageSelect lead={lead} saleHref={saleHref} /></Card>
           <Card title="Score" description="Based on source, stage and value."><div className="mb-2 text-2xl font-semibold tabular-nums">{lead.score}<span className="text-sm font-normal text-muted"> of 100</span></div><Meter value={lead.score} label="Lead score" /></Card>
           <Card title="Owner">{admin ? <ReassignLead key={lead.owner_id} lead={lead} /> : <p>{s.memberName(lead.owner_id)}</p>}</Card>
         </div>
